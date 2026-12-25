@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المساعد في حفظ ومراجعة القرآن</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:sans-serif;background:#0f2e23;color:#fff;margin:0;padding:16px}
+h1{font-size:22px;text-align:center}
+h2{font-size:19px;text-align:center}
+button{background:#c9a227;color:#0f2e23;border:0;padding:13px 18px;font-size:17px;border-radius:12px;margin:5px;cursor:pointer}
+button.alt{background:#1d4a38;color:#fff}
+button.sel{background:#fff;color:#0f2e23}
+button.small{padding:7px 11px;font-size:14px}
+.menu{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:20px auto}
+.menu button{padding:18px;font-size:19px}
+.card{background:#173d2e;border-radius:14px;padding:18px;max-width:560px;margin:14px auto;line-height:2}
+.ayah{font-size:24px;line-height:2.2;text-align:center}
+input,textarea{width:100%;padding:13px;font-size:18px;border-radius:10px;border:0;margin:8px 0;font-family:sans-serif}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;max-width:560px;margin:auto}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid #2a5a45;padding:8px 2px}
+.center{text-align:center}
+.ok{color:#7ee2a8}.bad{color:#ff9c9c}
+</style>
+</head>
+<body>
+<div id="app"><p class="center">جاري التحميل...</p></div>
+<script>
+let Q=null, mode='', selected=new Set(), queue=[], qi=0, session=[], quiz=null, quizMethod='word', quizCount=10;
+let S=JSON.parse(localStorage.getItem('hifzApp')||'{"done":{},"review":{},"tests":{},"sessionTests":[]}');
+const app=document.getElementById('app');
+const save=()=>localStorage.setItem('hifzApp',JSON.stringify(S));
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function clean(t){return t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064A\s]/g,' ').replace(/\s+/g,' ').trim()}
+function ayahText(s,i){let t=Q.surahs[s-1].ayahs[i];if(i===0&&s!==1&&s!==9){let w=t.split(' ');if(clean(w.slice(0,4).join(' '))==='بسم الله الرحمن الرحيم')t=w.slice(4).join(' ')}return t}
+function simpleText(s,i){let t=Q.surahs[s-1].simple[i];if(i===0&&s!==1&&s!==9){let w=t.split(' ');if(clean(w.slice(0,4).join(' '))==='بسم الله الرحمن الرحيم')t=w.slice(4).join(' ')}return t}
+function isOk(user,s,i){let u=clean(user);return u===clean(ayahText(s,i))||u===clean(simpleText(s,i))}
+function wrongWords(user,s,i){let u=clean(user).split(' '),c=clean(simpleText(s,i)).split(' ');return c.filter((w,k)=>u[k]!==w).join(' ')}
+const juzStart=[1,2,2,3,4,4,5,6,7,8,9,11,12,15,17,18,21,23,25,27,29,33,36,39,41,46,51,58,67,78];
+function juzSurahs(j){let a=juzStart[j-1],b=j<30?juzStart[j]:114,r=[];for(let s=a;s<=b;s++)r.push(s);return r}
+fetch('quran.json').then(r=>r.json()).then(d=>{Q=d;home()}).catch(()=>{app.innerHTML='<p class="center">تعذر تحميل القرآن</p>'});
+function home(){app.innerHTML=`<h1>📖 المساعد في حفظ ومراجعة القرآن</h1><div class="menu">
+<button onclick="choose('hifz')">📖 حفظ</button>
+<button onclick="choose('review')">🔁 مراجعة</button>
+<button onclick="choose('quiz')">✍️ اختبار رئيسي</button>
+<button onclick="progress()">📊 سجل تقدمي</button></div>`}
+function choose(m){mode=m;selected=new Set();renderChoose('surah')}
+function renderChoose(tab){
+ let list='';
+ if(tab==='surah'){list='<input placeholder="ابحث عن سورة" oninput="filterSurahs(this.value)"><div class="grid" id="slist">'+
+  Q.surahs.map(s=>`<button class="alt small ${selected.has(s.n)?'sel':''}" data-name="${esc(s.name)}" onclick="toggle(${s.n},'${tab}')">${s.n}. ${esc(s.name)}</button>`).join('')+'</div>'}
+ else{list='<div class="grid">'+Array.from({length:30},(_,k)=>k+1).map(j=>`<button class="alt small" onclick="pickJuz(${j})">الجزء ${arNum(j)}</button>`).join('')+'</div>'}
+ app.innerHTML=`<h2>${mode==='hifz'?'📖 حفظ':mode==='review'?'🔁 مراجعة':'✍️ اختبار رئيسي'}</h2>
+ <div class="center"><button class="${tab==='surah'?'':'alt'}" onclick="renderChoose('surah')">السور</button>
+ <button class="${tab==='juz'?'':'alt'}" onclick="renderChoose('juz')">الأجزاء</button></div>
+ <p class="center">اختر سورة أو أكثر ثم اضغط تم</p>${list}
+ <div class="center"><button onclick="startMode()">تم (${selected.size})</button>
+ <button class="alt" onclick="home()">العودة</button></div>`}
+function filterSurahs(v){document.querySelectorAll('#slist button').forEach(b=>b.style.display=b.dataset.name.includes(v)?'':'none')}
+function toggle(n,tab){selected.has(n)?selected.delete(n):selected.add(n);renderChoose(tab)}
+function pickJuz(j){juzSurahs(j).forEach(s=>selected.add(s));renderChoose('juz')}
+function startMode(){
+ if(!selected.size){alert('اختر سورة أولًا');return}
+ let surahs=[...selected].sort((a,b)=>a-b);
+ if(mode==='quiz'){quizSetup(surahs);return}
+ queue=[];surahs.forEach(s=>Q.surahs[s-1].ayahs.forEach((_,i)=>queue.push({s,i})));
+ qi=0;session=[];showAyah()}
+function showAyah(){
+ if(qi>=queue.length){finishSession();return}
+ let {s,i}=queue[qi],total=Q.surahs[s-1].ayahs.length,isH=mode==='hifz';
+ let shown=isH?esc(ayahText(s,i)):esc(ayahText(s,i).split(' ')[0])+' ...';
+ app.innerHTML=`<h2>${isH?'📖 حفظ':'🔁 مراجعة'} - سورة ${esc(Q.surahs[s-1].name)}</h2>
+ <div class="card"><p class="center">الآية ${arNum(i+1)} من ${arNum(total)}</p>
+ <p class="ayah">﴿${shown}﴾ ﴿${arNum(i+1)}﴾</p>
+ <div class="center"><button class="alt small" onclick="playAyah(${s},${i})">🔊 استمع</button>
+ <button class="alt small" onclick="downloadAudio(${s},this)">⬇ تنزيل صوت السورة</button></div>
+ <textarea id="ans" rows="3" placeholder="اكتب الآية من حفظك"></textarea>
+ <div id="msg"></div>
+ <div class="center"><button onclick="checkAyah()">تحقق</button>
+ ${isH?'<button class="alt" onclick="markDone(true)">حفظتها</button>':'<button class="alt" onclick="reveal()">أظهر الآية</button>'}
+ <button class="alt" onclick="finishSession()">اكتفي</button></div></div>`}
+function reveal(){let {s,i}=queue[qi];document.getElementById('msg').innerHTML=`<p class="ayah">﴿${esc(ayahText(s,i))}﴾</p>`}
+function checkAyah(){
+ let {s,i}=queue[qi],v=document.getElementById('ans').value,msg=document.getElementById('msg');
+ if(isOk(v,s,i)){msg.innerHTML='<p class="ok center">أحسنت ✅</p>';session.push({s,i,ok:true});setTimeout(()=>markDone(false),700)}
+ else{let w=wrongWords(v,s,i);msg.innerHTML=`<p class="bad center">فيه خطأ، الكلمات الصحيحة: <b>${esc(w)}</b></p>
+ <div class="center"><button class="alt" onclick="session.push({s:${s},i:${i},ok:false});markDone(false)">التالي</button></div>`}}
+function markDone(push){
+ let {s,i}=queue[qi];
+ if(push)session.push({s,i,ok:true});
+ let key=mode==='hifz'?'done':'review';
+ S[key][s]=Math.max(S[key][s]||0,i+1);save();qi++;showAyah()}
+function finishSession(){
+ let ok=session.filter(x=>x.ok).length;
+ app.innerHTML=`<h2>انتهت الجلسة</h2><div class="card center">
+ <p>أنجزت ${arNum(session.length)} آية، الصح منها ${arNum(ok)}</p>
+ <button onclick="sessionQuiz()">📝 اختبار ما حفظته</button>
+ <button class="alt" onclick="home()">القائمة الرئيسية</button></div>`}
+function sessionQuiz(){
+ if(!session.length){alert('ما فيه آيات بالجلسة');return}
+ startQuiz(session.map(x=>({s:x.s,i:x.i})),'session')}
+function quizSetup(surahs){
+ window._qs=surahs;
+ app.innerHTML=`<h2>✍️ اختبار رئيسي</h2><div class="card center">
+ <p>اختر الطريقة</p>
+ <button class="${quizMethod==='word'?'':'alt'}" onclick="quizMethod='word';quizSetup(window._qs)">أكمل الكلمات الناقصة</button>
+ <button class="${quizMethod==='full'?'':'alt'}" onclick="quizMethod='full';quizSetup(window._qs)">اذكر الآية التالية</button>
+ <p>عدد الأسئلة</p>
+ ${[5,10,20].map(n=>`<button class="${quizCount===n?'':'alt'}" onclick="quizCount=${n};quizSetup(window._qs)">${arNum(n)}</button>`).join('')}
+ <p><button onclick="makeQuiz()">ابدأ الاختبار</button>
+ <button class="alt" onclick="home()">العودة</button></p></div>`}
+function makeQuiz(){
+ let pool=[];window._qs.forEach(s=>Q.surahs[s-1].ayahs.forEach((_,i)=>pool.push({s,i})));
+ pool.sort(()=>Math.random()-.5);startQuiz(pool.slice(0,quizCount),'main')}
+function startQuiz(items,from){
+ quiz={items,from,qi:0,ok:0,method:from==='session'?'word':quizMethod};showQ()}
+function showQ(){
+ if(quiz.qi>=quiz.items.length){finishQuiz();return}
+ let {s,i}=quiz.items[quiz.qi],words=ayahText(s,i).split(' '),shown,answer;
+ if(quiz.method==='full'&&i>0){shown='﴿'+esc(ayahText(s,i-1))+'﴾<br>اذكر الآية التالية';answer=ayahText(s,i)}
+ else{let hide=words.length>6?2:1,pos=Math.max(0,Math.floor(Math.random()*(words.length-hide+1)));
+  answer=words.slice(pos,pos+hide).join(' ');
+  let sw=[...words];for(let k=0;k<hide;k++)sw[pos+k]='___';shown='﴿'+esc(sw.join(' '))+'﴾'}
+ quiz.answer=answer;quiz.s=s;quiz.i=i;
+ app.innerHTML=`<h2>${quiz.from==='session'?'📝 اختبار ما حفظته':'✍️ اختبار رئيسي'}</h2>
+ <div class="card"><p class="center">السؤال ${arNum(quiz.qi+1)} من ${arNum(quiz.items.length)} - سورة ${esc(Q.surahs[s-1].name)}</p>
+ <p class="ayah">${shown}</p>
+ <textarea id="ans" rows="2" placeholder="اكتب الإجابة"></textarea><div id="msg"></div>
+ <div class="center"><button onclick="checkQ()">تحقق</button>
+ <button class="alt" onclick="skipQ()">تخطي</button>
+ <button class="alt" onclick="home()">إلغاء</button></div></div>`}
+function recordQ(ok){
+ if(quiz.from==='main'){let t=S.tests[quiz.s]||{ok:0,total:0};t.total++;if(ok)t.ok++;S.tests[quiz.s]=t;save()}}
+function checkQ(){
+ let v=document.getElementById('ans').value;
+ let ok=clean(v)===clean(quiz.answer)||clean(v)===clean(simpleText(quiz.s,quiz.i).split(' ').slice(0).join(' '))&&quiz.method==='full';
+ if(clean(v)===clean(quiz.answer))ok=true;
+ recordQ(ok);if(ok)quiz.ok++;
+ document.getElementById('msg').innerHTML=ok?'<p class="ok center">صح ✅</p>':
+ `<p class="bad center">خطأ، الصح: <b>${esc(quiz.answer)}</b></p>`;
+ setTimeout(()=>{quiz.qi++;showQ()},ok?700:2200)}
+function skipQ(){recordQ(false);
+ document.getElementById('msg').innerHTML=`<p class="center">الإجابة: <b>${esc(quiz.answer)}</b></p>`;
+ setTimeout(()=>{quiz.qi++;showQ()},2000)}
+function finishQuiz(){
+ let total=quiz.items.length,p=total?Math.round(quiz.ok/total*100):0;
+ if(quiz.from==='session'){S.sessionTests.push({ok:quiz.ok,total});save()}
+ app.innerHTML=`<h2>نتيجة الاختبار</h2><div class="card center">
+ <p style="font-size:22px">${arNum(quiz.ok)} من ${arNum(total)} - ${arNum(p)}%</p>
+ <button onclick="home()">القائمة الرئيسية</button></div>`}
+function progress(){
+ let rows=Q.surahs.filter(s=>S.done[s.n]||S.review[s.n]||S.tests[s.n]).map(s=>{
+  let d=S.done[s.n]||0,r=S.review[s.n]||0,t=S.tests[s.n];
+  return `<div class="row"><span>${esc(s.name)}</span><span>حفظ ${arNum(d)}/${arNum(s.ayahs.length)} | مراجعة ${arNum(r)}${t?' | اختبار '+arNum(Math.round(t.ok/t.total*100))+'%':''}</span></div>`}).join('');
+ app.innerHTML=`<h2>📊 سجل تقدمي</h2><div class="card">${rows||'<p class="center">السجل فارغ حتى الآن</p>'}
+ <div class="center"><button class="alt" onclick="home()">العودة</button></div></div>`}
+const audioUrl=(s,i)=>`https://everyayah.com/data/Ghamadi_40kbps/${String(s).padStart(3,'0')}${String(i+1).padStart(3,'0')}.mp3`;
+async function playAyah(s,i){
+ let url=audioUrl(s,i);
+ try{let c=await caches.open('audio');let hit=await c.match(url);
+  if(hit){new Audio(URL.createObjectURL(await hit.blob())).play();return}}catch(e){}
+ new Audio(url).play()}
+async function downloadAudio(s,btn){
+ let total=Q.surahs[s-1].ayahs.length;btn.disabled=true;
+ try{let c=await caches.open('audio');
+  for(let i=0;i<total;i++){btn.textContent=`جاري التنزيل ${arNum(i+1)}/${arNum(total)}`;
+   let url=audioUrl(s,i);if(!(await c.match(url)))await c.add(url)}
+  btn.textContent='تم تنزيل الصوت ✅'}
+ catch(e){btn.textContent='فشل التنزيل، تأكد من النت';btn.disabled=false}}
+</script>
+</body>
+</html>
