@@ -16,6 +16,7 @@ jobs:
       - run: node scripts/fetch-all.js
       - run: npx cap add android || true
       - run: npx cap sync android
+      - run: mkdir -p resources && cp "IMG-20261227-WA0011.webp" resources/icon.png && cp "IMG-20261227-WA0011.webp" resources/splash.png && npx -y @capacitor/assets generate --android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
