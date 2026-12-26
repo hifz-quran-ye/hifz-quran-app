@@ -127,7 +127,7 @@ const isCorrectDual=(u,s,i,a,b)=>isCorrect(u,ayahText(s,i),a)||isCorrect(u,simpl
 function limitFor(s,i){let c=ayahText(s,i).split(' ').length;if(c<=10)return 90;if(c<=30)return 120;if(c<=50)return 200;return 200+(c-50)*4}
 const grade=p=>p>=90?'ممتاز':p>=80?'جيد جدًا':p>=70?'جيد':p>=50?'مقبول':'ضعيف';
 function head(s,i){let d=Q.surahs[s-1];
- return `<div class="head"><span>سورة ${NAMES[s]}</span><span>الجزء ${arNum(d.juzs?d.juzs[i]:'')}</span><span>صفحة ${arNum(d.pages[i])}</span><span>آية ${arNum(i+1)}</span></div>`}
+ return `<div class="head"><span>سورة ${NAMES[s]}</span><span>الجزء ${arNum(d.juzs?d.juzs[i]:'')}</span><span>${d.pages?'صفحة '+arNum(d.pages[i]):''}</span><span>آية ${arNum(i+1)}</span></div>`}
 async function ensureSurahs(list){
  for(let s of list){if(Q.surahs[s-1])continue;
   let cached=localStorage.getItem('surah2_'+s);
@@ -320,7 +320,7 @@ function showQ(){
  <div id="msg"></div>
  <div class="center"><button onclick="checkQ()">موافق</button>
  ${quiz.from==='main'?'<button class="alt" onclick="skipQ()">تخطي</button>':''}</div>
- ${voiceBox('quiz.qi++;showQ()')}</div></div>` ${voiceBox('quiz.qi++;showQ()')}</div></div>`
+ ${voiceBox('quiz.qi++;showQ()')}</div></div>` 
  if(quiz.from==='main')startQTimer(limitFor(s,i))}
 function startQTimer(sec){stopTimers();let left=sec;
  quizTimer=setInterval(()=>{left--;let el=document.getElementById('qtimer');
