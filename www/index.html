@@ -351,7 +351,8 @@ async function downloadAudio(s,btn){let total=COUNTS[s];btn.disabled=true;
 </script>
 </body><script>
 async function ensureSurahs(list){
- for(let s of list){if(Q.surahs[s-1])continue;
-  Q.surahs[s-1]=await (await fetch('data/'+s+'.json')).json()}}
-                                   </script>
+ if(!Q.surahs[0]){
+  let d=await (await fetch('quran.json')).json();
+  d.surahs.forEach(s=>Q.surahs[s.n-1]=s)}}
+</script>
 </html>
