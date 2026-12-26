@@ -200,8 +200,9 @@ async function startRec(btn){if(rec&&rec.state==='recording'){rec.stop();btn.tex
   rec.start();btn.textContent='⏹️ إيقاف'}catch(e){alert('لم يُسمح باستخدام الميكروفون')}}
 function playRec(){if(recUrl)new Audio(recUrl).play();else alert('لا يوجد تسجيل بعد')}
 function delRec(){recUrl=null;let m=document.getElementById('recmsg');if(m)m.innerHTML='<p class="center">حُذف التسجيل، سجل من جديد</p>'}
-function speechToText(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){alert('متصفحك لا يدعم تحويل الصوت إلى كتابة، استخدم التسجيل');return}
+function speechToText(){if(!navigator.onLine){needNet();return}
+ let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('تحويل الصوت إلى كتابة يحتاج إلى إنترنت ومتصفح يدعمه، وهو لا يعمل داخل التطبيق. استخدمي التسجيل بدلًا منه');return}
  let r=new SR();r.lang='ar-SA';r.onresult=e=>{let a=document.getElementById('ans');
   if(a)a.value=e.results[0][0].transcript};r.start()}
 function showAyah(){
@@ -245,13 +246,18 @@ function showAyah(){
  ${voiceBox('markDone(false)')}</div>`:''}
  <div class="center">
  ${isH?'<button class="alt" onclick="markDone(true)">✅ حفظتها</button><button class="blue" onclick="quickReview()">مراجعة سريعة</button>':''}
- <button class="red" onclick="finishSession()">اكتفي</button></div></div>`}
+ <button class="red" onclick="finishSession()">اكتفي</button></div></div>`
+  if(mode==='review'&&reviewMethod==='reveal'){revealIdx=0;revealRunning=false}}
 function markPage(s,last){S.done[s]=Math.max(S.done[s]||0,last+1);save();
- while(qi<queue.length&&queue[qi].s===s&&queue[qi].i<=last){session.push(queue[qi]);qi++}showAyah()}
-function autoReveal(){let ws=document.querySelectorAll('#rev .w');
- if(SET.reveal==='full'){ws.forEach(w=>w.classList.remove('hidden-w'));return}
- let k=0;let t=setInterval(()=>{if(k>=ws.length){clearInterval(t);return}
-  ws[k].classList.remove('hidden-w');k++},SET.speed)}
+ while(qi<queue.length&&queue[qi].s===s&&queue[qi].i<=last){session.push(queue[qi]);qi++}showAyah()}function toggleReveal(){let btn=document.getElementById('revBtn');
+ if(revealRunning){stopTimers();revealRunning=false;btn.textContent='▶️ متابعة';return}
+ revealRunning=true;btn.textContent='⏸️ إيقاف مؤقت';autoReveal()}
+function autoReveal(){let ws=document.querySelectorAll('#rev .w');stopTimers();
+ if(SET.reveal==='full'){ws.forEach(w=>w.classList.remove('hidden-w'));
+  revealTimer=setTimeout(()=>{revealRunning=false;markDone(false)},Math.max(2000,ws.length*400));return}
+ revealTimer=setInterval(()=>{if(revealIdx>=ws.length){stopTimers();
+   revealTimer=setTimeout(()=>{revealRunning=false;markDone(false)},SET.speed);return}
+  ws[revealIdx].classList.remove('hidden-w');revealIdx++},SET.speed)}
 function revealWord(){let ws=document.querySelectorAll('#manual .w');if(revealed<ws.length){ws[revealed].classList.remove('hidden-w');revealed++}}
 function revealAll(){document.querySelectorAll('#manual .w').forEach(w=>w.classList.remove('hidden-w'))}
 function hideAll(){document.querySelectorAll('#manual .w').forEach(w=>w.classList.add('hidden-w'));revealed=0}
@@ -264,7 +270,7 @@ function checkAyah(){let {s,i}=queue[qi],v=document.getElementById('ans').value,
  else msg.innerHTML=`<p class="bad center">فيه خطأ</p><div class="center"><button class="alt" onclick="markDone(false)">التالي</button></div>`}
 function markDone(push){let {s,i}=queue[qi];if(push&&mode==='hifz')session.push({s,i});
  let key=mode==='hifz'?'done':'review';S[key][s]=Math.max(S[key][s]||0,i+1);save();qi++;showAyah()}
-function finishSession(){let p=sessTotal?Math.round(sessOk/sessTotal*100):0;
+function finishSession(){stopTimers();revealRunning=false;let p=sessTotal?Math.round(sessOk/sessTotal*100):0;
  app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>انتهت الجلسة</h2>
  <div class="frame center">
  ${sessTotal?`<p>نتيجة هذه الجلسة: ${arNum(sessOk)} من ${arNum(sessTotal)}</p><p>الدرجة: ${arNum(p)}% - التقدير: ${grade(p)}</p>`:''}
@@ -308,15 +314,21 @@ function showQ(){
  let title=quiz.from==='session'?'📝 اختبار ما حفظته':quiz.from==='quick'?'🔁 المراجعة السريعة':'✍️ اختبار رئيسي';
  app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>${title}</h2>
  <div class="frame">${head(s,i)}
- <p class="center">السؤال ${arNum(quiz.qi+1)} من ${arNum(quiz.items.length)}${quiz.from==='main'?' - ⏳ لديك '+arNum(limitFor(s,i))+' ثانية':''}</p>
+  <p class="center">السؤال ${arNum(quiz.qi+1)} من ${arNum(quiz.items.length)}${quiz.from==='main'?' - ⏳ باقي <b id="qtimer">'+arNum(limitFor(s,i))+'</b> ثانية':''}</p>
  <div class="paper">${bas}<p class="ayah">${shown}</p></div>
  <div class="writebox"><textarea id="ans" rows="2" placeholder="${quiz.method==='full'?'اذكر الآية التالية':'اكتب الكلمات الناقصة'}"></textarea>
  <div id="msg"></div>
  <div class="center"><button onclick="checkQ()">موافق</button>
  ${quiz.from==='main'?'<button class="alt" onclick="skipQ()">تخطي</button>':''}</div>
- ${voiceBox('quiz.qi++;showQ()')}</div></div>`}
+ ${voiceBox('quiz.qi++;showQ()')}</div></div>` ${voiceBox('quiz.qi++;showQ()')}</div></div>`
+ if(quiz.from==='main')startQTimer(limitFor(s,i))}
+function startQTimer(sec){stopTimers();let left=sec;
+ quizTimer=setInterval(()=>{left--;let el=document.getElementById('qtimer');
+  if(!el){stopTimers();return}
+  el.textContent=arNum(Math.max(0,left));if(left<=10)el.style.color='#e57373';
+  if(left<=0){stopTimers();checkQ()}},1000)}
 function recordQ(ok){if(quiz.from==='main'){let t=S.tests[quiz.s]||{ok:0,total:0};t.total++;if(ok)t.ok++;S.tests[quiz.s]=t;save()}}
-function checkQ(){let v=document.getElementById('ans').value.trim(),msg=document.getElementById('msg');
+function checkQ(){stopTimers();let v=document.getElementById('ans').value.trim(),msg=document.getElementById('msg');
  if(quiz.from==='main'&&(v==='تخطي'||v==='تخطى')){skipQ();return}
  let ok=quiz.method==='full'?isCorrectDual(v,quiz.s,quiz.i,window._start,window._startS)
   :(isCorrect(v,window._ans)||isCorrect(v,window._ansS));
@@ -325,7 +337,7 @@ function checkQ(){let v=document.getElementById('ans').value.trim(),msg=document
  msg.innerHTML=ok?'<p class="ok center">صح ✅</p>'
   :`<p class="bad center">${late?'انتهى الوقت. ':''}الصحيح: <b>${esc(quiz.method==='full'?ayahText(quiz.s,quiz.i):window._ans)}</b></p>`;
  setTimeout(()=>{quiz.qi++;showQ()},ok?700:2400)}
-function skipQ(){recordQ(false);
+function skipQ(){stopTimers();recordQ(false);
  document.getElementById('msg').innerHTML=`<p class="center">الإجابة: <b>${esc(quiz.method==='full'?ayahText(quiz.s,quiz.i):window._ans)}</b></p>`;
  setTimeout(()=>{quiz.qi++;showQ()},2200)}
 function finishQuiz(){let total=quiz.items.length,p=total?Math.round(quiz.ok/total*100):0;
@@ -348,8 +360,9 @@ const audioUrl=(s,i)=>`https://everyayah.com/data/Ghamadi_40kbps/${String(s).pad
 async function playAyah(s,i){let url=audioUrl(s,i);
  try{let c=await caches.open('audio');let hit=await c.match(url);
   if(hit){new Audio(URL.createObjectURL(await hit.blob())).play();return}}catch(e){}
+ if(!navigator.onLine){alert('صوت الآية غير منزّل لديك، يحتاج إلى إنترنت أول مرة أو نزّلي صوت السورة');return}
  new Audio(url).play()}
-async function downloadAudio(s,btn){let total=COUNTS[s];btn.disabled=true;
+async function downloadAudio(s,btn){let total=COUNTS[s];btn.disabled=true;if(!navigator.onLine){needNet();btn.disabled=false;return}
  try{let c=await caches.open('audio');
   for(let i=0;i<total;i++){btn.textContent=`جارٍ التنزيل ${arNum(i+1)}/${arNum(total)}`;
    let url=audioUrl(s,i);if(!(await c.match(url)))await c.add(url)}
