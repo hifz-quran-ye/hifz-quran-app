@@ -11,7 +11,9 @@ async function getEdition(e) {
     n: surah.number,
     name: surah.name.replace('سورة ', ''),
     ayahs: surah.ayahs.map(a => a.text),
-    simple: s[k].ayahs.map(a => a.text)
+    simple: s[k].ayahs.map(a => a.text),
+    pages: surah.ayahs.map(a => a.page),
+    juzs: surah.ayahs.map(a => a.juz)
   }));
   fs.writeFileSync('www/quran.json', JSON.stringify({ surahs }));
   console.log('done', surahs.length);
