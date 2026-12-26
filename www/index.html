@@ -78,10 +78,17 @@ if(!S.used)S.used=[];
 let SET=JSON.parse(localStorage.getItem('hifzSet')||'{"fs":25,"unit":"ayah","theme":"dark","wake":false,"reveal":"word","speed":600}');
 const app=document.getElementById('app');
 const save=()=>localStorage.setItem('hifzApp',JSON.stringify(S));
-const saveSet=()=>localStorage.setItem('hifzSet',JSON.stringify(SET));
+const saveSet=()=>localStorage.setItem('hifzSet',JSON.stringify(SET));let LAST=JSON.parse(localStorage.getItem('hifzLast')||'{}');
+function saveLast(){if(mode!=='hifz'&&mode!=='review')return;
+ LAST[mode]={surahs:window._surahs,qi:qi,s:queue[qi].s,i:queue[qi].i};
+ localStorage.setItem('hifzLast',JSON.stringify(LAST))}
+async function resumeLast(m){mode=m;let p=LAST[m];if(!p)return;
+ window._surahs=p.surahs;window._startAyah=0;window._resumeQi=p.qi;await loadThen()}
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
-let wakeLock=null;
+let wakeLock=null;let revealTimer=null,quizTimer=null,revealIdx=0,revealRunning=false;
+function stopTimers(){clearInterval(revealTimer);clearInterval(quizTimer);revealTimer=quizTimer=null}
+function needNet(){alert('هذا يحتاج إلى اتصال بالإنترنت، شغّلي الإنترنت وحاولي مرة أخرى')}
 async function applySet(){document.documentElement.style.setProperty('--fs',SET.fs+'px');
  document.body.classList.toggle('light',SET.theme==='light');
  try{if(SET.wake&&navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen');
@@ -145,7 +152,7 @@ function go(m){closeDrawer();mode=m;
  app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>${t}</h2>
  <div class="frame"><p class="center">اكتب اسم السورة أو الجزء${m==='quiz'?' أو اكتب عشوائي':''}</p>
  <p class="center">وإن أردت البدء من آية معينة فاكتب اسم السورة وبعده رقم الآية، مثل: الكهف ١٠</p>
- <input id="inp" placeholder="مثال: الكهف أو الجزء ٣٠"><div id="msg"></div>
+ ${LAST[m]?`<div class="center"><button class="blue" onclick="resumeLast('${m}')">⏩ الانتقال إلى حيث توقفت: سورة ${NAMES[LAST[m].s]} آية ${arNum(LAST[m].i+1)}</button></div>`:''} <input id="inp" placeholder="مثال: الكهف أو الجزء ٣٠"><div id="msg"></div>
  <div class="center"><button onclick="parseInput()">موافق</button></div></div>`}
 async function parseInput(){
  let v=document.getElementById('inp').value.trim(),msg=document.getElementById('msg');
@@ -162,7 +169,7 @@ async function loadThen(){app.innerHTML='<p class="center">جارٍ التحمي
  try{await ensureSurahs(window._surahs)}catch(e){app.innerHTML='<p class="center">تعذر التحميل، تأكد من الاتصال</p>';return}
  if(mode==='quiz')quizSetup();else if(mode==='review')reviewSetup();else buildQueue()}function buildQueue(){queue=[];window._surahs.forEach((s,k)=>{
   Q.surahs[s-1].ayahs.forEach((_,i)=>{if(k>0||i>=(window._startAyah||0))queue.push({s,i})})});
- qi=0;session=[];sessOk=0;sessTotal=0;showAyah()}
+ qi=Math.min(window._resumeQi||0,queue.length-1);window._resumeQi=0;session=[];sessOk=0;sessTotal=0;showAyah()}
 function reviewSetup(){app.innerHTML=`<button class="back" onclick="go('review')">←</button><h2>🔁 مراجعة</h2>
  <div class="frame"><p class="center">كيف طريقة المراجعة؟</p><div class="menu">
  <button onclick="reviewMethod='rest';buildQueue()">أكمل باقي الآية</button>
@@ -199,7 +206,7 @@ function speechToText(){let SR=window.SpeechRecognition||window.webkitSpeechReco
   if(a)a.value=e.results[0][0].transcript};r.start()}
 function showAyah(){
  if(qi>=queue.length){finishSession();return}
- let {s,i}=queue[qi],isH=mode==='hifz';revealed=0;recUrl=null;
+ let {s,i}=queue[qi],isH=mode==='hifz';revealed=0;recUrl=null;saveLast();
  let bas=i===0&&basmala(s)?`<p class="basmala">${basmala(s)}</p>`:'';
  if(isH&&SET.unit==='page'){let pg=Q.surahs[s-1].pages[i],items=[];
   Q.surahs[s-1].ayahs.forEach((_,k)=>{if(Q.surahs[s-1].pages[k]===pg)items.push(k)});
@@ -219,9 +226,9 @@ function showAyah(){
  else if(reviewMethod==='missing')body=`<p class="ayah">${missingShown(s,i)}</p><p class="center">اكتب الكلمات الناقصة</p>`;
  else if(reviewMethod==='reveal'){write=false;
   body=`<p class="ayah" id="rev">${ayahText(s,i).split(' ').map(w=>`<span class="w hidden-w">${esc(w)}</span>`).join(' ')} ﴿${arNum(i+1)}﴿</p>
-  <p class="center">استرجعها في نفسك، ثم اضغط اكشف</p>
-  <div class="center"><button class="blue" onclick="autoReveal()">اكشف</button>
-  <button onclick="markDone(false)">التالي</button></div>`}
+    <p class="center">استرجعها في نفسك وهي تنكشف</p>
+  <div class="center"><button class="blue" id="revBtn" onclick="toggleReveal()">▶️ ابدأ</button>
+  <button onclick="stopTimers();revealRunning=false;markDone(false)">التالي</button></div>`}
  else{write=false;
   body=`<p class="center">امسح بيدك على الآية لتظهر كلمة كلمة</p>
   <p class="ayah" id="manual" ontouchmove="revealWord()" onclick="revealWord()">${ayahText(s,i).split(' ').map(w=>`<span class="w hidden-w">${esc(w)}</span>`).join(' ')} ﴿${arNum(i+1)}﴿</p>
