@@ -14,7 +14,6 @@ jobs:
           java-version: 17
       - run: npm install
       - run: node scripts/fetch-all.js
-      - run: cp www/main.html www/index.html
       - run: npx cap add android || true
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
