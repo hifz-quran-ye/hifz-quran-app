@@ -4,15 +4,354 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>المساعد في حفظ ومراجعة القرآن</title>
+<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
 <style>
-body{font-family:sans-serif;background:#0f2e23;color:#fff;text-align:center;padding:40px 20px}
-button{background:#c9a227;color:#0f2e23;border:0;padding:14px 28px;font-size:18px;border-radius:12px}
+:root{--bg:#0a1f17;--bg2:#123528;--card:#10291e;--card2:#173d2e;--gold:#d4af37;--gold2:#c9a227;--text:#f3e9d2;--fs:25px}
+body.light{--bg:#efe3c8;--bg2:#e2d0a8;--card:#f7ecd2;--card2:#efe0bd;--text:#2b2110}
+*{box-sizing:border-box}
+body{font-family:sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px;background-image:repeating-linear-gradient(var(--bg) 0 34px,var(--bg2) 34px 35px)}
+h1{font-size:22px;text-align:center;color:var(--gold);margin:10px 0}h2{font-size:20px;text-align:center;color:var(--gold)}
+button{border:0;padding:12px 16px;font-size:16px;border-radius:12px;margin:5px;cursor:pointer;background:var(--gold2);color:#0a1f17}
+button.alt{background:#1d4a38;color:#f3e9d2}button.blue{background:#24506e;color:#fff}button.red{background:#6e2b24;color:#fff}button.small{padding:7px 11px;font-size:14px}
+#dots{position:fixed;top:8px;right:10px;background:none;color:var(--gold);font-size:30px;padding:4px 10px;z-index:5}
+#drawer{position:fixed;top:0;right:-290px;width:270px;height:100%;background:#0f2e23;color:#f3e9d2;border-left:3px double var(--gold2);transition:.3s;z-index:6;padding:14px 16px;background-image:repeating-linear-gradient(#0f2e23 0 34px,#17402f 34px 35px)}
+#drawer.open{right:0}#drawer h3{text-align:center;color:var(--gold);border-bottom:2px solid var(--gold2);padding-bottom:10px;margin:6px 0 14px}
+#drawer .menu-btn{display:block;width:100%;text-align:right;margin:10px 0;padding:15px}
+#closeDrawer{background:none;color:var(--gold);font-size:26px;padding:0 4px;margin:0}
+.back{background:none;color:var(--gold);font-size:26px;padding:2px 8px}
+.frame{border:3px double var(--gold2);border-radius:18px;padding:18px;max-width:600px;margin:14px auto;background:var(--card);background-image:repeating-linear-gradient(var(--card) 0 34px,var(--card2) 34px 35px)}
+.paper{background:#f7ecd2;color:#2b2110;border:2px solid var(--gold2);border-radius:12px;padding:16px;margin:10px 0;box-shadow:inset 0 0 30px #e6d3a3;background-image:repeating-linear-gradient(#f7ecd2 0 34px,#e3d0a5 34px 35px)}
+.ayah{font-size:var(--fs);line-height:2.2;text-align:center;margin:6px 0}
+.basmala,.aoudhu{text-align:center;font-size:calc(var(--fs) - 2px);color:#7a5b12;margin:4px 0}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--gold);font-weight:bold;border-bottom:1px solid var(--gold2);padding-bottom:8px}
+.writebox{background:var(--card2);border:1px solid #2a5a45;border-radius:12px;padding:12px;margin:10px 0}
+input,textarea,select{width:100%;padding:12px;font-size:17px;border-radius:10px;border:0;margin:6px 0;font-family:sans-serif;background:#f7ecd2;color:#2b2110}
+.center{text-align:center}.ok{color:#4caf7d}.bad{color:#e57373}
+.verse{font-size:calc(var(--fs) - 1px);line-height:2;text-align:center;margin:4px 0}
+.ref{text-align:center;color:var(--gold);margin:0 0 10px}
+.explain{border-top:2px solid var(--gold2);margin-top:12px;padding-top:6px;line-height:1.8;font-size:15px}
+.w{cursor:pointer}.hidden-w{color:transparent;background:#d9c48f;border-radius:6px}
+.menu{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:14px auto}.menu button{padding:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--gold2);padding:7px 4px;text-align:center}
+th{color:var(--gold)}tr.juz td{background:var(--card2);color:var(--gold);font-weight:bold}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #2a5a45;padding:12px 2px}
+.setrow select{width:auto;margin:0}.setrow input[type=range]{width:140px}
 </style>
 </head>
 <body>
-<h1>📖 المساعد في حفظ ومراجعة القرآن</h1>
-<p>ذي أول نسخة تجريبية من التطبيق</p>
-<button onclick="document.getElementById('m').textContent='اشتغل الزر ✅'">جرّبي تضغطي</button>
-<p id="m"></p>
-</body>
+<button id="dots" onclick="document.getElementById('drawer').classList.add('open')">⋮</button>
+<div id="drawer">
+<button id="closeDrawer" onclick="closeDrawer()">→</button>
+<h3>القائمة الرئيسية</h3>
+<button class="menu-btn" onclick="go('hifz')">📖 حفظ</button>
+<button class="menu-btn" onclick="go('review')">🔁 مراجعة</button>
+<button class="menu-btn" onclick="go('quiz')">✍️ اختبار رئيسي</button>
+<button class="menu-btn" onclick="closeDrawer();progressHome()">📊 سجل تقدمي</button>
+<button class="menu-btn" onclick="closeDrawer();settingsHome()">⚙️ الإعدادات</button>
+</div>
+<div id="app">
+<div class="frame">
+<p class="aoudhu">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</p>
+<p class="verse">﴿إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ﴾</p>
+<p class="ref">سورة الإسراء ﴿٩﴾</p>
+<p class="aoudhu">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</p>
+<p class="verse">﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾</p>
+<p class="ref">سورة المزمل ﴿٤﴾</p>
+<p class="aoudhu">قال رسول الله صلى الله عليه وسلم:</p>
+<p class="verse">﴿خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ﴾</p>
+<p class="ref">رواه البخاري</p>
+<h1>المساعد في حفظ ومراجعة القرآن</h1>
+<div class="explain">
+<p>📖 <b>الحفظ:</b> تحفظ آية آية، تستمع وتردد، ثم تكتبها أو تسجلها بصوتك. يقبل الرسم العثماني والإملاء الحديث.</p>
+<p>🔁 <b>المراجعة:</b> أكمل باقي الآية، أو الكلمات الناقصة، أو كشف الآية، أو الكشف اليدوي بالمسح.</p>
+<p>✍️ <b>الاختبار:</b> الكلمات الناقصة أو اذكر الآية التالية، ولك سجل تقدم شامل.</p>
+<p class="center">اضغط ⋮ في الأعلى لفتح القائمة الرئيسية.</p>
+</div>
+</div>
+</div><script>
+const NAMES=[null,'الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
+const COUNTS=[null,7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,8,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const JUZ={1:[1,2],2:[2],3:[2,3],4:[3,4],5:[4,5],6:[4,5,6],7:[6,7],8:[7,8],9:[8,9],10:[9,10,11],11:[11,12],12:[12,13,14],13:[14,15,16],14:[16,17,18],15:[17,18],16:[18,19,20],17:[21,22],18:[23,24,25],19:[25,26,27],20:[27,28,29],21:[29,30,31,32,33],22:[33,34,35,36],23:[36,37,38,39],24:[39,40,41],25:[41,42,43,44,45],26:[45,46,47,48,49,50,51],27:[51,52,53,54,55,56,57],28:[58,59,60,61,62,63,64,65,66],29:[67,68,69,70,71,72,73,74,75,76,77],30:[78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]};
+let Q={surahs:[]},mode='',queue=[],qi=0,session=[],sessOk=0,sessTotal=0,quiz=null,quizMethod='word',reviewMethod='',revealed=0,qStart=0;
+let S=JSON.parse(localStorage.getItem('hifzApp')||'{"done":{},"review":{},"tests":{},"sessionTests":[],"used":[]}');
+if(!S.used)S.used=[];
+let SET=JSON.parse(localStorage.getItem('hifzSet')||'{"fs":25,"unit":"ayah","theme":"dark","wake":false,"reveal":"word","speed":600}');
+const app=document.getElementById('app');
+const save=()=>localStorage.setItem('hifzApp',JSON.stringify(S));
+const saveSet=()=>localStorage.setItem('hifzSet',JSON.stringify(SET));
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+let wakeLock=null;
+async function applySet(){document.documentElement.style.setProperty('--fs',SET.fs+'px');
+ document.body.classList.toggle('light',SET.theme==='light');
+ try{if(SET.wake&&navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen');
+ else if(wakeLock){await wakeLock.release();wakeLock=null}}catch(e){}}
+applySet();
+function closeDrawer(){document.getElementById('drawer').classList.remove('open')}
+function cleanS(s){s=s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7-\u06E8\u06EA-\u06ED\u08D3-\u08E1\u200D\u200C\uFEFF\u00AD\u0640]/g,'');
+ s=s.replace(/[ـۭۛ۞۩۝ۣۢۤۥۦ]/g,'').replace(/[ٱأإآ]/g,'ا');
+ [['يا أيها','ياأيها'],['ها أنتم','هاأنتم'],['يا آدم','ياآدم'],['يا بني','يابني'],['يا مريم','يامريم'],['يا موسى','ياموسى'],['يا عيسى','ياعيسى'],['يا يحيى','يايحيى'],['يا زكريا','يازكريا'],['يا إبراهيم','ياإبراهيم'],['يا نوح','يانوح'],['يا هود','ياهود'],['يا صالح','ياصالح'],['يا لوط','يالوط'],['يا شعيب','ياشعيب']].forEach(p=>{s=s.replace(new RegExp(p[0].replace(' ','\\s+'),'g'),p[1])});
+ return s.replace(/شىء/g,'شيء').replace(/فى/g,'في').replace(/[﴿﴾()\[\]{}:،.,؟?!]/g,' ').replace(/[٠-٩0-9]/g,'').replace(/\s+/g,' ').trim()}
+function normalizeDisplay(t){t=t.replace(/[\u200D\u200C\uFEFF]/g,'');
+ t=t.split('\u0640\u06E6').join('\u0640\u06E7').split('\u06E6').join('\u0640\u06E7');
+ t=t.split('\u0652\u0621\u064E\u0627').join('\u0652\u0640\u0654\u064E\u0627');
+ t=t.split('\u0640\u0621').join('\u0640\u0654');
+ t=t.replace(/\u0640\u06E7([\u064B-\u065F\u0670]*)(?=\s|$)/g,'\u06E6$1');
+ t=t.split('\u0640\u06E8').join('\u06E8').split('\u06E8').join('\u0640\u06E8');
+ t=t.split('ـ\u0670').join('\u0670');
+ t=t.replace(/([بتثجحخسشصضطظعغفقكلمنهيئ][\u064B-\u0652]*)\u0670/g,'$1ـ\u0670');
+ return t.replace(/\s*([\u06D6-\u06DB\u06DE\u06E9])/g,' $1').replace(/\s+/g,' ').trim()}
+function stripB(t,s,i){if(i===0&&s!==1&&s!==9){let w=t.split(' ');if(w.length>=5&&cleanS(w.slice(0,4).join(' '))==='بسم الله الرحمن الرحيم')t=w.slice(4).join(' ')}return t}
+const ayahText=(s,i)=>normalizeDisplay(stripB(Q.surahs[s-1].ayahs[i],s,i));
+const simpleText=(s,i)=>stripB(Q.surahs[s-1].simple[i],s,i);
+const basmala=s=>(s===1||s===9)?'':'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+function takeCount(c){if(c===1)return 0;if(c>=2&&c<=6)return 1;if(c===7||c===8)return 2;if(c===9||c===10)return 3;return 5}
+function takeDisambig(s,i){let w=ayahText(s,i).split(' '),base=takeCount(w.length);if(!base)return 0;
+ let start=cleanS(w.slice(0,base).join(' ')),similar=false;
+ Q.surahs[s-1].ayahs.forEach((ay,k)=>{if(k!==i){let ww=ayahText(s,k).split(' ');if(ww.length>=base&&cleanS(ww.slice(0,base).join(' '))===start)similar=true}});
+ if(!similar)return base;let nw=base+(w.length>base+1?2:1);return nw>=w.length?Math.max(0,w.length-1):nw}
+function missingCount(c){if(c===1)return 1;if(c>=2&&c<=6)return 1;return 2}
+function stripBasInput(s){let c=cleanS(s);if(c.startsWith('بسم الله الرحمن الرحيم'))c=c.slice('بسم الله الرحمن الرحيم'.length).trim();return c}
+function isCorrect(user,correct,shownStart){let u=stripBasInput(user),c=cleanS(correct);if(u===c)return true;
+ if(shownStart){let st=cleanS(shownStart),rest=c.slice(st.length).trim();if(u===rest||u===st+' '+rest)return true}
+ let wc=c.split(' '),wu=u.split(' ');
+ if(wu.length>=2&&wc.length>wu.length&&u===wc.slice(wc.length-wu.length).join(' '))return true;return false}
+const isCorrectDual=(u,s,i,a,b)=>isCorrect(u,ayahText(s,i),a)||isCorrect(u,simpleText(s,i),b||a);
+function limitFor(s,i){let c=ayahText(s,i).split(' ').length;if(c<=10)return 90;if(c<=30)return 120;if(c<=50)return 200;return 200+(c-50)*4}
+const grade=p=>p>=90?'ممتاز':p>=80?'جيد جدًا':p>=70?'جيد':p>=50?'مقبول':'ضعيف';
+function head(s,i){let d=Q.surahs[s-1];
+ return `<div class="head"><span>سورة ${NAMES[s]}</span><span>الجزء ${arNum(d.juzs?d.juzs[i]:'')}</span><span>صفحة ${arNum(d.pages[i])}</span><span>آية ${arNum(i+1)}</span></div>`}
+async function ensureSurahs(list){
+ for(let s of list){if(Q.surahs[s-1])continue;
+  let cached=localStorage.getItem('surah2_'+s);
+  if(cached){Q.surahs[s-1]=JSON.parse(cached);continue}
+  let u=await(await fetch('https://api.alquran.cloud/v1/surah/'+s+'/quran-uthmani')).json();
+  let m=await(await fetch('https://api.alquran.cloud/v1/surah/'+s+'/quran-simple')).json();
+  Q.surahs[s-1]={n:s,ayahs:u.data.ayahs.map(a=>a.text),simple:m.data.ayahs.map(a=>a.text),pages:u.data.ayahs.map(a=>a.page),juzs:u.data.ayahs.map(a=>a.juz)};
+  try{localStorage.setItem('surah2_'+s,JSON.stringify(Q.surahs[s-1]))}catch(e){}}}
+const splashHTML=app.innerHTML;
+function splash(){app.innerHTML=splashHTML}
+function settingsHome(){app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>⚙️ الإعدادات</h2>
+ <div class="frame">
+ <div class="setrow"><span>حجم الخط</span><input type="range" min="18" max="36" value="${SET.fs}" oninput="SET.fs=+this.value;saveSet();applySet()"></div>
+ <div class="setrow"><span>الحفظ على</span><select onchange="SET.unit=this.value;saveSet()"><option value="ayah" ${SET.unit==='ayah'?'selected':''}>آية</option><option value="page" ${SET.unit==='page'?'selected':''}>صفحة كاملة</option></select></div>
+ <div class="setrow"><span>المظهر</span><select onchange="SET.theme=this.value;saveSet();applySet()"><option value="dark" ${SET.theme==='dark'?'selected':''}>داكن</option><option value="light" ${SET.theme==='light'?'selected':''}>فاتح</option></select></div>
+ <div class="setrow"><span>إبقاء الشاشة مضيئة</span><input type="checkbox" style="width:auto" ${SET.wake?'checked':''} onchange="SET.wake=this.checked;saveSet();applySet()"></div>
+ <div class="setrow"><span>كشف الآية</span><select onchange="SET.reveal=this.value;saveSet()"><option value="word" ${SET.reveal==='word'?'selected':''}>كلمة كلمة</option><option value="full" ${SET.reveal==='full'?'selected':''}>الآية كاملة</option></select></div>
+ <div class="setrow"><span>سرعة ظهور كل كلمة</span><input type="range" min="200" max="2000" step="100" value="${SET.speed}" oninput="SET.speed=+this.value;saveSet()"></div>
+ </div>`}
+function go(m){closeDrawer();mode=m;
+ let t=m==='hifz'?'📖 حفظ':m==='review'?'🔁 مراجعة':'✍️ اختبار رئيسي';
+ app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>${t}</h2>
+ <div class="frame"><p class="center">اكتب اسم السورة أو الجزء${m==='quiz'?' أو اكتب عشوائي':''}</p>
+ <p class="center">وإن أردت البدء من آية معينة فاكتب اسم السورة وبعده رقم الآية، مثل: الكهف ١٠</p>
+ <input id="inp" placeholder="مثال: الكهف أو الجزء ٣٠"><div id="msg"></div>
+ <div class="center"><button onclick="parseInput()">موافق</button></div></div>`}
+async function parseInput(){
+ let v=document.getElementById('inp').value.trim(),msg=document.getElementById('msg');
+ let nums=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/g);
+ let cleanName=cleanS(v.replace(/الجزء|جزء|سورة/g,''));
+ if(mode==='quiz'&&cleanS(v)==='عشوائي'){window._surahs=null;quizSetup();return}
+ if(/جزء/.test(v)&&nums){let j=+nums[0];
+  if(j>=1&&j<=30){window._surahs=JUZ[j];window._startAyah=0;await loadThen();return}}
+ let found=0;
+ for(let n=1;n<=114;n++){if(cleanS(NAMES[n])===cleanName||cleanS(NAMES[n].replace(/^ال/,''))===cleanName.replace(/^ال/,'')){found=n;break}}
+ if(!found){msg.innerHTML='<p class="bad center">لم أعرف الاسم، اكتبه بالإملاء الحديث مثل: الكهف</p>';return}
+ window._surahs=[found];window._startAyah=nums?Math.max(0,+nums[nums.length-1]-1):0;await loadThen()}
+async function loadThen(){app.innerHTML='<p class="center">جارٍ التحميل...</p>';
+ try{await ensureSurahs(window._surahs)}catch(e){app.innerHTML='<p class="center">تعذر التحميل، تأكد من الاتصال</p>';return}
+ if(mode==='quiz')quizSetup();else if(mode==='review')reviewSetup();else buildQueue()}function buildQueue(){queue=[];window._surahs.forEach((s,k)=>{
+  Q.surahs[s-1].ayahs.forEach((_,i)=>{if(k>0||i>=(window._startAyah||0))queue.push({s,i})})});
+ qi=0;session=[];sessOk=0;sessTotal=0;showAyah()}
+function reviewSetup(){app.innerHTML=`<button class="back" onclick="go('review')">←</button><h2>🔁 مراجعة</h2>
+ <div class="frame"><p class="center">كيف طريقة المراجعة؟</p><div class="menu">
+ <button onclick="reviewMethod='rest';buildQueue()">أكمل باقي الآية</button>
+ <button class="blue" onclick="reviewMethod='missing';buildQueue()">أكمل الكلمات الناقصة</button>
+ <button class="alt" onclick="reviewMethod='reveal';buildQueue()">كشف الآية</button>
+ <button class="red" onclick="reviewMethod='manual';buildQueue()">👆 الكشف اليدوي بالمسح</button>
+ </div></div>`}
+function missingShown(s,i){let w=ayahText(s,i).split(' '),hide=missingCount(w.length);
+ let pos=w.length<=hide?0:Math.floor(Math.random()*(w.length-hide+1));
+ window._ans=w.slice(pos,pos+hide).join(' ');
+ window._ansS=simpleText(s,i).split(' ').slice(pos,pos+hide).join(' ');
+ let sw=[...w];for(let k=0;k<hide;k++)sw[pos+k]='___';
+ return w.length===1?'﴾'+arNum(i+1)+'﴿ ﴾___﴿':'﴿'+esc(sw.join(' '))+'﴾ ﴿'+arNum(i+1)+'﴿'}
+let rec=null,recChunks=[],recUrl=null;
+function voiceBox(nextFn){return `<div class="center">
+ <button class="blue small" onclick="startRec(this)">🎙️ تسجيل</button>
+ <button class="alt small" onclick="playRec()">▶️ تشغيل</button>
+ <button class="red small" onclick="delRec()">🗑️ حذف</button>
+ <button class="small" onclick="${nextFn}">✓ قرأتها صحيحة</button>
+ <button class="blue small" onclick="speechToText()">🗣️ تحويل الصوت إلى كتابة</button>
+ <div id="recmsg"></div></div>`}
+async function startRec(btn){if(rec&&rec.state==='recording'){rec.stop();btn.textContent='🎙️ تسجيل';return}
+ try{let st=await navigator.mediaDevices.getUserMedia({audio:true});
+  rec=new MediaRecorder(st);recChunks=[];
+  rec.ondataavailable=e=>recChunks.push(e.data);
+  rec.onstop=()=>{recUrl=URL.createObjectURL(new Blob(recChunks));st.getTracks().forEach(t=>t.stop());
+   document.getElementById('recmsg').innerHTML='<p class="ok center">تم التسجيل، اضغط تشغيل للاستماع</p>'};
+  rec.start();btn.textContent='⏹️ إيقاف'}catch(e){alert('لم يُسمح باستخدام الميكروفون')}}
+function playRec(){if(recUrl)new Audio(recUrl).play();else alert('لا يوجد تسجيل بعد')}
+function delRec(){recUrl=null;let m=document.getElementById('recmsg');if(m)m.innerHTML='<p class="center">حُذف التسجيل، سجل من جديد</p>'}
+function speechToText(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('متصفحك لا يدعم تحويل الصوت إلى كتابة، استخدم التسجيل');return}
+ let r=new SR();r.lang='ar-SA';r.onresult=e=>{let a=document.getElementById('ans');
+  if(a)a.value=e.results[0][0].transcript};r.start()}
+function showAyah(){
+ if(qi>=queue.length){finishSession();return}
+ let {s,i}=queue[qi],isH=mode==='hifz';revealed=0;recUrl=null;
+ let bas=i===0&&basmala(s)?`<p class="basmala">${basmala(s)}</p>`:'';
+ if(isH&&SET.unit==='page'){let pg=Q.surahs[s-1].pages[i],items=[];
+  Q.surahs[s-1].ayahs.forEach((_,k)=>{if(Q.surahs[s-1].pages[k]===pg)items.push(k)});
+  let first=items[0],last=items[items.length-1];
+  let bas2=first===0&&basmala(s)?`<p class="basmala">${basmala(s)}</p>`:'';
+  app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>📖 حفظ</h2>
+  <div class="frame">${head(s,first)}<div class="paper">${bas2}
+  <p class="ayah">${items.map(k=>'﴿'+esc(ayahText(s,k))+'﴾ ﴿'+arNum(k+1)+'﴿').join(' ')}</p></div>
+  <div class="writebox">${voiceBox(`markPage(${s},${last})`)}</div>
+  <div class="center"><button class="alt" onclick="markPage(${s},${last})">✅ حفظتها</button>
+  <button class="red" onclick="finishSession()">اكتفي</button></div></div>`;return}
+ let body='',write=true;
+ if(isH)body=`<p class="ayah">﴿${esc(ayahText(s,i))}﴾ ﴿${arNum(i+1)}﴿</p>`;
+ else if(reviewMethod==='rest'){let take=takeDisambig(s,i),w=ayahText(s,i).split(' ');
+  window._start=w.slice(0,take).join(' ');window._startS=simpleText(s,i).split(' ').slice(0,take).join(' ');
+  body=`<p class="ayah">${take?'﴿'+esc(window._start)+' .........................﴾ ﴿'+arNum(i+1)+'﴿':'﴾'+arNum(i+1)+'﴿ ﴾.........................﴿'}</p><p class="center">أكمل باقي الآية</p>`}
+ else if(reviewMethod==='missing')body=`<p class="ayah">${missingShown(s,i)}</p><p class="center">اكتب الكلمات الناقصة</p>`;
+ else if(reviewMethod==='reveal'){write=false;
+  body=`<p class="ayah" id="rev">${ayahText(s,i).split(' ').map(w=>`<span class="w hidden-w">${esc(w)}</span>`).join(' ')} ﴿${arNum(i+1)}﴿</p>
+  <p class="center">استرجعها في نفسك، ثم اضغط اكشف</p>
+  <div class="center"><button class="blue" onclick="autoReveal()">اكشف</button>
+  <button onclick="markDone(false)">التالي</button></div>`}
+ else{write=false;
+  body=`<p class="center">امسح بيدك على الآية لتظهر كلمة كلمة</p>
+  <p class="ayah" id="manual" ontouchmove="revealWord()" onclick="revealWord()">${ayahText(s,i).split(' ').map(w=>`<span class="w hidden-w">${esc(w)}</span>`).join(' ')} ﴿${arNum(i+1)}﴿</p>
+  <div class="center"><button class="blue small" onclick="revealAll()">أظهر الكل</button>
+  <button class="alt small" onclick="hideAll()">أخفِ الكل</button>
+  <button onclick="markDone(false)">التالي</button></div>`}
+ app.innerHTML=`<button class="back" onclick="splash()">←</button>
+ <h2>${isH?'📖 حفظ':'🔁 مراجعة'}</h2>
+ <div class="frame">${head(s,i)}<div class="paper">${bas}${body}</div>
+ <div class="center"><button class="blue small" onclick="playAyah(${s},${i})">🔊 استمع</button>
+ <button class="alt small" onclick="downloadAudio(${s},this)">⬇ تنزيل صوت السورة</button></div>
+ ${write?`<div class="writebox"><textarea id="ans" rows="3" placeholder="اكتب هنا أو سجل بصوتك"></textarea>
+ <div id="msg"></div><div class="center"><button onclick="checkAyah()">موافق</button></div>
+ ${voiceBox('markDone(false)')}</div>`:''}
+ <div class="center">
+ ${isH?'<button class="alt" onclick="markDone(true)">✅ حفظتها</button><button class="blue" onclick="quickReview()">مراجعة سريعة</button>':''}
+ <button class="red" onclick="finishSession()">اكتفي</button></div></div>`}
+function markPage(s,last){S.done[s]=Math.max(S.done[s]||0,last+1);save();
+ while(qi<queue.length&&queue[qi].s===s&&queue[qi].i<=last){session.push(queue[qi]);qi++}showAyah()}
+function autoReveal(){let ws=document.querySelectorAll('#rev .w');
+ if(SET.reveal==='full'){ws.forEach(w=>w.classList.remove('hidden-w'));return}
+ let k=0;let t=setInterval(()=>{if(k>=ws.length){clearInterval(t);return}
+  ws[k].classList.remove('hidden-w');k++},SET.speed)}
+function revealWord(){let ws=document.querySelectorAll('#manual .w');if(revealed<ws.length){ws[revealed].classList.remove('hidden-w');revealed++}}
+function revealAll(){document.querySelectorAll('#manual .w').forEach(w=>w.classList.remove('hidden-w'))}
+function hideAll(){document.querySelectorAll('#manual .w').forEach(w=>w.classList.add('hidden-w'));revealed=0}
+function checkAyah(){let {s,i}=queue[qi],v=document.getElementById('ans').value,msg=document.getElementById('msg'),ok;
+ if(mode==='review'&&reviewMethod==='missing')ok=isCorrect(v,window._ans)||isCorrect(v,window._ansS);
+ else if(mode==='review'&&reviewMethod==='rest')ok=isCorrectDual(v,s,i,window._start,window._startS);
+ else ok=isCorrectDual(v,s,i);
+ sessTotal++;if(ok)sessOk++;
+ if(ok){msg.innerHTML='<p class="ok center">أحسنت ✅</p>';session.push({s,i});setTimeout(()=>markDone(false),700)}
+ else msg.innerHTML=`<p class="bad center">فيه خطأ</p><div class="center"><button class="alt" onclick="markDone(false)">التالي</button></div>`}
+function markDone(push){let {s,i}=queue[qi];if(push&&mode==='hifz')session.push({s,i});
+ let key=mode==='hifz'?'done':'review';S[key][s]=Math.max(S[key][s]||0,i+1);save();qi++;showAyah()}
+function finishSession(){let p=sessTotal?Math.round(sessOk/sessTotal*100):0;
+ app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>انتهت الجلسة</h2>
+ <div class="frame center">
+ ${sessTotal?`<p>نتيجة هذه الجلسة: ${arNum(sessOk)} من ${arNum(sessTotal)}</p><p>الدرجة: ${arNum(p)}% - التقدير: ${grade(p)}</p>`:''}
+ ${mode==='hifz'?'<button onclick="sessionQuiz()">اختبار ما حفظته</button>':''}
+ <button class="alt" onclick="splash()">القائمة الرئيسية</button></div>`}
+function quickReview(){if(!session.length){alert('لم تحفظ أي آية في هذه الجلسة بعد');return}
+ startQuiz(session.map(x=>({s:x.s,i:x.i})),'quick')}
+function sessionQuiz(){if(!session.length){alert('لم تحفظ آيات في هذه الجلسة');return}
+ startQuiz(session.map(x=>({s:x.s,i:x.i})),'session')}function quizSetup(){app.innerHTML=`<button class="back" onclick="go('quiz')">←</button><h2>✍️ اختبار رئيسي</h2>
+ <div class="frame"><p class="center">اختر طريقة الاختبار</p><div class="menu">
+ <button class="${quizMethod==='word'?'':'alt'}" onclick="quizMethod='word';quizSetup()">أكمل الكلمات الناقصة</button>
+ <button class="${quizMethod==='full'?'blue':'alt'}" onclick="quizMethod='full';quizSetup()">اذكر الآية التالية</button>
+ </div><p class="center">اكتب عدد الأسئلة الذي تريده</p>
+ <input id="qnum" inputmode="numeric" placeholder="مثال: ١٠">
+ <div class="center"><button onclick="makeQuiz()">موافق</button></div></div>`}
+async function makeQuiz(){let n=parseInt(document.getElementById('qnum').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+ if(!n||n<=0){alert('اكتب عدد الأسئلة الذي تريده');return}
+ let surahs=window._surahs;
+ if(!surahs){surahs=[];for(let k=0;k<n;k++)surahs.push(1+Math.floor(Math.random()*114));
+  surahs=[...new Set(surahs)];app.innerHTML='<p class="center">جارٍ التحميل...</p>';await ensureSurahs(surahs)}
+ let pool=[];
+ surahs.forEach(s=>Q.surahs[s-1].ayahs.forEach((_,i)=>{
+  if(!(ayahText(s,i).split(' ').length===1&&i!==0))pool.push({s,i})}));
+ let fresh=pool.filter(x=>!S.used.includes(x.s+'|'+x.i));
+ if(fresh.length<n){S.used=[];fresh=pool}
+ fresh.sort(()=>Math.random()-.5);
+ let picked=fresh.slice(0,n);
+ picked.forEach(x=>S.used.push(x.s+'|'+x.i));save();
+ startQuiz(picked,'main')}
+function startQuiz(items,from){quiz={items,from,qi:0,ok:0,method:from==='main'?quizMethod:'word'};showQ()}
+function showQ(){
+ if(quiz.qi>=quiz.items.length){finishQuiz();return}
+ let {s,i}=quiz.items[quiz.qi],w=ayahText(s,i).split(' '),shown;recUrl=null;
+ let bas=i===0&&basmala(s)?`<p class="basmala">${basmala(s)}</p>`:'';
+ if(quiz.method==='full'){window._start=w.length===1?'':w[0];
+  window._startS=simpleText(s,i).split(' ')[0]||'';
+  let hint=w.length===1?'﴾'+arNum(i+1)+'﴿ ﴾.........................﴿':'﴿'+esc(w[0])+' .........................﴾ ﴿'+arNum(i+1)+'﴿';
+  shown=(i===0?hint:'﴿'+esc(ayahText(s,i-1))+'﴾ ﴿'+arNum(i)+'﴿<br>'+hint)}
+ else shown=missingShown(s,i);
+ quiz.s=s;quiz.i=i;qStart=Date.now();
+ let title=quiz.from==='session'?'📝 اختبار ما حفظته':quiz.from==='quick'?'🔁 المراجعة السريعة':'✍️ اختبار رئيسي';
+ app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>${title}</h2>
+ <div class="frame">${head(s,i)}
+ <p class="center">السؤال ${arNum(quiz.qi+1)} من ${arNum(quiz.items.length)}${quiz.from==='main'?' - ⏳ لديك '+arNum(limitFor(s,i))+' ثانية':''}</p>
+ <div class="paper">${bas}<p class="ayah">${shown}</p></div>
+ <div class="writebox"><textarea id="ans" rows="2" placeholder="${quiz.method==='full'?'اذكر الآية التالية':'اكتب الكلمات الناقصة'}"></textarea>
+ <div id="msg"></div>
+ <div class="center"><button onclick="checkQ()">موافق</button>
+ ${quiz.from==='main'?'<button class="alt" onclick="skipQ()">تخطي</button>':''}</div>
+ ${voiceBox('quiz.qi++;showQ()')}</div></div>`}
+function recordQ(ok){if(quiz.from==='main'){let t=S.tests[quiz.s]||{ok:0,total:0};t.total++;if(ok)t.ok++;S.tests[quiz.s]=t;save()}}
+function checkQ(){let v=document.getElementById('ans').value.trim(),msg=document.getElementById('msg');
+ if(quiz.from==='main'&&(v==='تخطي'||v==='تخطى')){skipQ();return}
+ let ok=quiz.method==='full'?isCorrectDual(v,quiz.s,quiz.i,window._start,window._startS)
+  :(isCorrect(v,window._ans)||isCorrect(v,window._ansS));
+ let late=quiz.from==='main'&&(Date.now()-qStart)/1000>limitFor(quiz.s,quiz.i);
+ if(late)ok=false;recordQ(ok);if(ok)quiz.ok++;
+ msg.innerHTML=ok?'<p class="ok center">صح ✅</p>'
+  :`<p class="bad center">${late?'انتهى الوقت. ':''}الصحيح: <b>${esc(quiz.method==='full'?ayahText(quiz.s,quiz.i):window._ans)}</b></p>`;
+ setTimeout(()=>{quiz.qi++;showQ()},ok?700:2400)}
+function skipQ(){recordQ(false);
+ document.getElementById('msg').innerHTML=`<p class="center">الإجابة: <b>${esc(quiz.method==='full'?ayahText(quiz.s,quiz.i):window._ans)}</b></p>`;
+ setTimeout(()=>{quiz.qi++;showQ()},2200)}
+function finishQuiz(){let total=quiz.items.length,p=total?Math.round(quiz.ok/total*100):0;
+ if(quiz.from==='session'){S.sessionTests.push({ok:quiz.ok,total});save()}
+ app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>نتيجة الاختبار</h2>
+ <div class="frame center"><p style="font-size:22px">${arNum(quiz.ok)} من ${arNum(total)}</p>
+ <p>الدرجة: ${arNum(p)}% - التقدير: ${grade(p)}</p>
+ <button class="alt" onclick="splash()">القائمة الرئيسية</button></div>`}
+function progressHome(){let rows='';
+ for(let j=1;j<=30;j++){let surahs=JUZ[j],doneA=0,totA=0,doneS=0;
+  surahs.forEach(s=>{totA+=COUNTS[s];doneA+=Math.min(S.done[s]||0,COUNTS[s]);
+   if((S.done[s]||0)>=COUNTS[s])doneS++});
+  let jp=totA?Math.round(doneA/totA*100):0;
+  rows+=`<tr class="juz"><td>${arNum(j)}</td><td>الجزء ${arNum(j)}</td><td>${arNum(doneS)} من ${arNum(surahs.length)} سورة</td><td>${arNum(jp)}%</td><td>${grade(jp)}</td></tr>`;
+  surahs.forEach(s=>{let c=Math.min(S.done[s]||0,COUNTS[s]),p=Math.round(c/COUNTS[s]*100);
+   rows+=`<tr><td>${arNum(j)}</td><td>سورة ${NAMES[s]}</td><td>${arNum(c)} من ${arNum(COUNTS[s])} آية</td><td>${arNum(p)}%</td><td>${grade(p)}</td></tr>`})}
+ app.innerHTML=`<button class="back" onclick="splash()">←</button><h2>📊 سجل تقدمي</h2>
+ <div class="frame"><table><tr><th>الجزء</th><th>السورة</th><th>المحفوظ</th><th>الدرجة</th><th>التقدير</th></tr>${rows}</table></div>`}
+const audioUrl=(s,i)=>`https://everyayah.com/data/Ghamadi_40kbps/${String(s).padStart(3,'0')}${String(i+1).padStart(3,'0')}.mp3`;
+async function playAyah(s,i){let url=audioUrl(s,i);
+ try{let c=await caches.open('audio');let hit=await c.match(url);
+  if(hit){new Audio(URL.createObjectURL(await hit.blob())).play();return}}catch(e){}
+ new Audio(url).play()}
+async function downloadAudio(s,btn){let total=COUNTS[s];btn.disabled=true;
+ try{let c=await caches.open('audio');
+  for(let i=0;i<total;i++){btn.textContent=`جارٍ التنزيل ${arNum(i+1)}/${arNum(total)}`;
+   let url=audioUrl(s,i);if(!(await c.match(url)))await c.add(url)}
+  btn.textContent='تم تنزيل الصوت ✅'}
+ catch(e){btn.textContent='فشل التنزيل، تأكد من الاتصال';btn.disabled=false}}
+</script>
+</body><script>
+async function ensureSurahs(list){
+ for(let s of list){if(Q.surahs[s-1])continue;
+  Q.surahs[s-1]=await (await fetch('data/'+s+'.json')).json()}}
+                                   </script>
 </html>
